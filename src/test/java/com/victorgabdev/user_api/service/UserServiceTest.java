@@ -1,0 +1,215 @@
+package com.victorgabdev.user_api.service;
+
+import com.victorgabdev.user_api.dto.PageResponse;
+import com.victorgabdev.user_api.dto.UserDTO;
+import com.victorgabdev.user_api.exception.InvalidCpfException;
+import com.victorgabdev.user_api.exception.UserAlreadyExistsException;
+import com.victorgabdev.user_api.exception.UserNotFoundException;
+import com.victorgabdev.user_api.repository.InMemoryUserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class UserServiceTest {
+
+    private static final String CPF_A = "11111111111";
+    private static final String CPF_B = "22222222222";
+
+    private UserService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new UserService(new InMemoryUserRepository());
+    }
+
+    private UserDTO dto(String nome, String cpf) {
+        UserDTO dto = new UserDTO();
+        dto.setNome(nome);
+        dto.setCpf(cpf);
+        return dto;
+    }
+
+    /** CPF de 11 dígitos distinto para o índice informado. */
+    private String cpf(int i) {
+        return String.format("%011d", i);
+    }
+
+    // ---------- create ----------
+
+    @Test
+    void createAssignsSequentialIdsAndDate() {
+        UserDTO a = service.create(dto("A", CPF_A));
+        UserDTO b = service.create(dto("B", CPF_B));
+        assertEquals(1L, a.getId());
+        assertEquals(2L, b.getId());
+        assertNotNull(a.getDataCadastro());
+    }
+
+    @Test
+    void createIgnoresClientProvidedId() {
+        UserDTO input = dto("A", CPF_A);
+        input.setId(99L);
+        assertEquals(1L, service.create(input).getId());
+    }
+
+    @Test
+    void createDuplicateCpfThrows() {
+        service.create(dto("A", CPF_A));
+        assertThrows(UserAlreadyExistsException.class, () -> service.create(dto("B", CPF_A)));
+    }
+
+    @Test
+    void createNormalizesFormattedCpf() {
+        UserDTO created = service.create(dto("A", "111.111.111-11"));
+        assertEquals(CPF_A, created.getCpf());
+        assertEquals(CPF_A, service.findById(created.getId()).getCpf());
+    }
+
+    @Test
+    void createDuplicateDetectedAcrossFormats() {
+        service.create(dto("A", "111.111.111-11"));
+        assertThrows(UserAlreadyExistsException.class, () -> service.create(dto("B", CPF_A)));
+        assertThrows(UserAlreadyExistsException.class, () -> service.create(dto("B", " 111 111 111 11 ")));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "abc", "123", "1111111111", "111111111111", "111.111.111-1", "111.111.111-111"})
+    void createWithInvalidCpfThrows(String cpf) {
+        assertThrows(InvalidCpfException.class, () -> service.create(dto("A", cpf)));
+        assertEquals(0, service.findAll(0, 10).totalElements());
+    }
+
+    // ---------- findByCpf ----------
+
+    @Test
+    void findByCpfAcceptsFormattedAndRawCpf() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        assertEquals(created.getId(), service.findByCpf(CPF_A).getId());
+        assertEquals(created.getId(), service.findByCpf("111.111.111-11").getId());
+    }
+
+    @Test
+    void findByCpfNotFoundThrows() {
+        assertThrows(UserNotFoundException.class, () -> service.findByCpf(CPF_B));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "123", "abc", "111.111.111-111"})
+    void findByCpfWithInvalidCpfThrows(String cpf) {
+        assertThrows(InvalidCpfException.class, () -> service.findByCpf(cpf));
+    }
+
+    // ---------- findById ----------
+
+    @Test
+    void findByIdReturnsUser() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        assertEquals("A", service.findById(created.getId()).getNome());
+    }
+
+    @Test
+    void findByIdMissingThrows() {
+        assertThrows(UserNotFoundException.class, () -> service.findById(42L));
+    }
+
+    // ---------- update ----------
+
+    @Test
+    void updateKeepsIdAndDataCadastro() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        UserDTO updated = service.update(created.getId(), dto("A2", CPF_A));
+        assertEquals(created.getId(), updated.getId());
+        assertEquals(created.getDataCadastro(), updated.getDataCadastro());
+        assertEquals("A2", updated.getNome());
+    }
+
+    @Test
+    void updateNormalizesFormattedCpf() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        UserDTO updated = service.update(created.getId(), dto("A", "222.222.222-22"));
+        assertEquals(CPF_B, updated.getCpf());
+        assertEquals(created.getId(), service.findByCpf(CPF_B).getId());
+    }
+
+    @Test
+    void updateKeepingOwnCpfInDifferentFormatIsAllowed() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        UserDTO updated = service.update(created.getId(), dto("A2", "111.111.111-11"));
+        assertEquals(CPF_A, updated.getCpf());
+        assertEquals("A2", updated.getNome());
+    }
+
+    @Test
+    void updateWithCpfOfAnotherUserThrows() {
+        service.create(dto("A", CPF_A));
+        UserDTO b = service.create(dto("B", CPF_B));
+        assertThrows(UserAlreadyExistsException.class, () -> service.update(b.getId(), dto("B", CPF_A)));
+        assertThrows(UserAlreadyExistsException.class, () -> service.update(b.getId(), dto("B", "111.111.111-11")));
+    }
+
+    @Test
+    void updateMissingUserThrows() {
+        assertThrows(UserNotFoundException.class, () -> service.update(42L, dto("X", CPF_A)));
+    }
+
+    @Test
+    void updateWithInvalidCpfThrowsAndKeepsOriginal() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        assertThrows(InvalidCpfException.class, () -> service.update(created.getId(), dto("A2", "123")));
+        assertThrows(InvalidCpfException.class, () -> service.update(created.getId(), dto("A2", null)));
+        UserDTO stored = service.findById(created.getId());
+        assertEquals("A", stored.getNome());
+        assertEquals(CPF_A, stored.getCpf());
+    }
+
+    // ---------- findAll ----------
+
+    @Test
+    void findAllPaginatesTenPerPage() {
+        for (int i = 1; i <= 25; i++) {
+            service.create(dto("U" + i, cpf(i)));
+        }
+        PageResponse<UserDTO> p0 = service.findAll(0, 10);
+        PageResponse<UserDTO> p2 = service.findAll(2, 10);
+        assertEquals(10, p0.content().size());
+        assertEquals(1L, p0.content().get(0).getId());
+        assertEquals(5, p2.content().size());
+        assertEquals(21L, p2.content().get(0).getId());
+        assertEquals(25, p0.totalElements());
+        assertEquals(3, p0.totalPages());
+        assertTrue(service.findAll(3, 10).content().isEmpty());
+    }
+
+    @Test
+    void findAllNormalizesInvalidParams() {
+        service.create(dto("A", CPF_A));
+        PageResponse<UserDTO> r = service.findAll(-5, 0);
+        assertEquals(0, r.page());
+        assertEquals(10, r.size());
+        assertEquals(100, service.findAll(0, 1000).size());
+    }
+
+    // ---------- delete / exists ----------
+
+    @Test
+    void deleteAndExists() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        assertTrue(service.exists(created.getId()));
+        service.delete(created.getId());
+        assertFalse(service.exists(created.getId()));
+        assertThrows(UserNotFoundException.class, () -> service.delete(created.getId()));
+    }
+
+    @Test
+    void deletedUserCpfCanBeReused() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        service.delete(created.getId());
+        assertDoesNotThrow(() -> service.create(dto("B", "111.111.111-11")));
+    }
+}
