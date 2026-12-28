@@ -1,5 +1,6 @@
 package com.victorgabdev.user_api.dto;
 
+import com.victorgabdev.user_api.model.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -28,4 +29,16 @@ public class UserDTO {
 
     @Schema(description = "Data de cadastro, definida pelo servidor", accessMode = Schema.AccessMode.READ_ONLY)
     private Date dataCadastro;
+
+    public static UserDTO convert(User user) {
+        UserDTO dto = new UserDTO();
+        dto.setId(user.getId());
+        dto.setNome(user.getNome());
+        dto.setCpf(user.getCpf());
+        dto.setEndereco(user.getEndereco());
+        dto.setEmail(user.getEmail());
+        dto.setTelefone(user.getTelefone());
+        dto.setDataCadastro(user.getDataCadastro());
+        return dto;
+    }
 }

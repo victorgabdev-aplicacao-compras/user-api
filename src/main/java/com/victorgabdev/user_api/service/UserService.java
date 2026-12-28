@@ -33,17 +33,17 @@ public class UserService {
         User user = User.convert(dto);
         user.setId(null);
         user.setDataCadastro(new Date());
-        return toDTO(repository.save(user));
+        return UserDTO.convert(repository.save(user));
     }
 
     public UserDTO findById(Long id) {
-        return toDTO(getOrThrow(id));
+        return UserDTO.convert(getOrThrow(id));
     }
 
     public UserDTO findByCpf(String cpf) {
         String normalized = normalizeAndValidateCpf(cpf);
         return repository.findByCpf(normalized)
-                .map(this::toDTO)
+                .map(UserDTO::convert)
                 .orElseThrow(() -> new UserNotFoundException(cpf));
     }
 
@@ -52,7 +52,7 @@ public class UserService {
         int safeSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
         long total = repository.count();
         List<UserDTO> content = repository.findAll(safePage * safeSize, safeSize).stream()
-                .map(this::toDTO)
+                .map(UserDTO::convert)
                 .toList();
         int totalPages = (int) Math.ceil((double) total / safeSize);
         return new PageResponse<>(content, safePage, safeSize, total, totalPages);
@@ -71,7 +71,7 @@ public class UserService {
         user.setEndereco(dto.getEndereco());
         user.setEmail(dto.getEmail());
         user.setTelefone(dto.getTelefone());
-        return toDTO(repository.save(user));
+        return UserDTO.convert(repository.save(user));
     }
 
     public void delete(Long id) {
@@ -101,17 +101,5 @@ public class UserService {
 
     private User getOrThrow(Long id) {
         return repository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
-    }
-
-    private UserDTO toDTO(User user) {
-        UserDTO dto = new UserDTO();
-        dto.setId(user.getId());
-        dto.setNome(user.getNome());
-        dto.setCpf(user.getCpf());
-        dto.setEndereco(user.getEndereco());
-        dto.setEmail(user.getEmail());
-        dto.setTelefone(user.getTelefone());
-        dto.setDataCadastro(user.getDataCadastro());
-        return dto;
     }
 }
