@@ -53,6 +53,12 @@ class UserServiceTest {
         when(repository.findByCpf(any())).thenAnswer(call -> users.values().stream()
                 .filter(u -> u.getCpf().equals(call.getArgument(0)))
                 .findFirst());
+        when(repository.queryByNomeLike(any())).thenAnswer(call -> {
+            String prefix = call.<String>getArgument(0).replace("%", "");
+            return users.values().stream()
+                    .filter(u -> u.getNome().startsWith(prefix))
+                    .toList();
+        });
         when(repository.findAll(any(Pageable.class))).thenAnswer(call -> {
             Pageable pageable = call.getArgument(0);
             var content = users.values().stream()
@@ -143,6 +149,28 @@ class UserServiceTest {
     @ValueSource(strings = {"", "123", "abc", "111.111.111-111"})
     void findByCpfWithInvalidCpfThrows(String cpf) {
         assertThrows(InvalidCpfException.class, () -> service.findByCpf(cpf));
+    }
+
+    // ---------- queryByName ----------
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Mar", "Mar%"})
+    void queryByNameReturnsUsersStartingWithPrefix(String nome) {
+        service.create(dto("Marcela", cpf(1)));
+        service.create(dto("Marcos", cpf(2)));
+        service.create(dto("Ana Maria", cpf(3)));
+
+        var names = service.queryByName(nome).stream().map(UserDTO::getNome).toList();
+
+        assertEquals(java.util.List.of("Marcela", "Marcos"), names);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  ", "%"})
+    void queryByNameWithBlankValueReturnsEmptyList(String nome) {
+        service.create(dto("Marcela", CPF_A));
+        assertTrue(service.queryByName(nome).isEmpty());
     }
 
     // ---------- findById ----------

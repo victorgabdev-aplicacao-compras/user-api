@@ -50,6 +50,20 @@ public class UserService {
                 .orElseThrow(() -> new UserNotFoundException(cpf));
     }
 
+    /**
+     * Busca usuários cujo nome começa com o valor informado ("Mar" e "Mar%" têm o mesmo efeito).
+     * Valor nulo ou vazio retorna lista vazia.
+     */
+    public List<UserDTO> queryByName(String nome) {
+        String prefix = nome == null ? "" : nome.replace("%", "");
+        if (prefix.isBlank()) {
+            return List.of();
+        }
+        return repository.queryByNomeLike(prefix + "%").stream()
+                .map(UserDTO::convert)
+                .toList();
+    }
+
     public PageResponse<UserDTO> findAll(int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
