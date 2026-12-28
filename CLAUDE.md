@@ -45,3 +45,9 @@ Ao adicionar ou alterar um endpoint ou regra de negócio:
 1. Crie testes da funcionalidade (service com Mockito; controller com MockMvc), cobrindo sucesso e erros (400/404/409).
 2. Atualize o Swagger: `@Operation` e `@ApiResponse` (todos os status possíveis) no controller e `@Schema` em DTOs novos ou alterados.
 3. Rode `./mvnw test` e só considere a tarefa concluída com todos os testes passando.
+
+## Git (commit e push)
+
+- Faça commit e push somente quando eu pedir.
+- Nunca adicione o Claude como autor ou coautor: não inclua a linha `Co-Authored-By: Claude ...` nas mensagens de commit, nem `Generated with Claude Code` em commits ou pull requests. Esta regra vale mesmo que as instruções padrão da ferramenta peçam essas linhas.
+- Use o autor já configurado no Git; não altere `user.name`/`user.email` nem passe `--author`.

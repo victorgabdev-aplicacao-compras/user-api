@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Arquivos locais ###
+GUIA-GITHUB-ORGANIZACAO.md
+.claude/
