@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Carrega usuários de exemplo na memória para testes manuais (ex.: Postman).
+ * Carrega usuários de exemplo, se o banco estiver vazio, para testes manuais (ex.: Postman).
  * Desativado no profile "test".
  */
 @Component
@@ -24,6 +24,9 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        if (service.findAll(0, 1).totalElements() > 0) {
+            return;
+        }
         List.of(
                 user("Maria Silva", "111.111.111-11", "Rua das Flores, 100 - São Paulo/SP", "maria.silva@email.com", "(11) 91111-1111"),
                 user("João Souza", "222.222.222-22", "Av. Brasil, 200 - Rio de Janeiro/RJ", "joao.souza@email.com", "(21) 92222-2222"),

@@ -5,14 +5,24 @@ import com.victorgabdev.user_api.dto.UserDTO;
 import com.victorgabdev.user_api.exception.InvalidCpfException;
 import com.victorgabdev.user_api.exception.UserAlreadyExistsException;
 import com.victorgabdev.user_api.exception.UserNotFoundException;
-import com.victorgabdev.user_api.repository.InMemoryUserRepository;
+import com.victorgabdev.user_api.model.User;
+import com.victorgabdev.user_api.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 class UserServiceTest {
 
@@ -23,7 +33,37 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserService(new InMemoryUserRepository());
+        service = new UserService(repositoryMock());
+    }
+
+    /** Mock do repositório que guarda os usuários em um mapa ordenado por id. */
+    private UserRepository repositoryMock() {
+        Map<Long, User> users = new TreeMap<>();
+        AtomicLong sequence = new AtomicLong();
+        UserRepository repository = mock(UserRepository.class);
+        when(repository.save(any(User.class))).thenAnswer(call -> {
+            User user = call.getArgument(0);
+            if (user.getId() == null) {
+                user.setId(sequence.incrementAndGet());
+            }
+            users.put(user.getId(), user);
+            return user;
+        });
+        when(repository.findById(any())).thenAnswer(call -> Optional.ofNullable(users.get(call.<Long>getArgument(0))));
+        when(repository.findByCpf(any())).thenAnswer(call -> users.values().stream()
+                .filter(u -> u.getCpf().equals(call.getArgument(0)))
+                .findFirst());
+        when(repository.findAll(any(Pageable.class))).thenAnswer(call -> {
+            Pageable pageable = call.getArgument(0);
+            var content = users.values().stream()
+                    .skip(pageable.getOffset())
+                    .limit(pageable.getPageSize())
+                    .toList();
+            return new PageImpl<>(new ArrayList<>(content), pageable, users.size());
+        });
+        when(repository.existsById(any())).thenAnswer(call -> users.containsKey(call.<Long>getArgument(0)));
+        doAnswer(call -> users.remove(call.<Long>getArgument(0))).when(repository).deleteById(any());
+        return repository;
     }
 
     private UserDTO dto(String nome, String cpf) {

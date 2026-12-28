@@ -24,13 +24,13 @@ Layered Controller → Service → Repository, exposing a user CRUD under `/user
 
 - `controller/UserController` — REST endpoints; talks only to the service using `UserDTO`.
 - `service/UserService` — business rules (CPF must be unique, `dataCadastro` set on create) and DTO ↔ `model/User` mapping (manual, in the service).
-- `repository/UserRepository` — interface; `InMemoryUserRepository` is the current `@Repository` implementation (a `ConcurrentHashMap` with an `AtomicLong` id sequence). Data is lost on restart.
+- `repository/UserRepository` — Spring Data `JpaRepository<User, Long>`.
 - `config/OpenApiConfig` — metadados do Swagger/OpenAPI (springdoc).
 - `exception/` — `UserNotFoundException` → 404, `UserAlreadyExistsException` → 409, mapped in `GlobalExceptionHandler`.
 
 ## Notes
 
-- A database is planned but not set up yet. The JPA starter dependencies in `pom.xml` are commented out. To migrate, replace `InMemoryUserRepository` with a JPA-backed implementation of `UserRepository` (service/controller should not need changes).
+- Persistence is PostgreSQL (`DB_URL`, `DB_USER`, `DB_PASSWORD`; schema `users`), with Flyway migrations in `db/migration`. Tests that start the Spring context need the database running.
 - Lombok annotation processing is configured explicitly in the `maven-compiler-plugin` executions in `pom.xml`; keep it there if editing the build.
 - No bean validation dependency is present, so request fields are not validated.
 

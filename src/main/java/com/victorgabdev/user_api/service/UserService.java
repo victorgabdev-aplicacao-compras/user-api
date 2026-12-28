@@ -7,6 +7,9 @@ import com.victorgabdev.user_api.exception.UserAlreadyExistsException;
 import com.victorgabdev.user_api.exception.UserNotFoundException;
 import com.victorgabdev.user_api.model.User;
 import com.victorgabdev.user_api.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -50,12 +53,11 @@ public class UserService {
     public PageResponse<UserDTO> findAll(int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
-        long total = repository.count();
-        List<UserDTO> content = repository.findAll(safePage * safeSize, safeSize).stream()
+        Page<User> result = repository.findAll(PageRequest.of(safePage, safeSize, Sort.by("id")));
+        List<UserDTO> content = result.getContent().stream()
                 .map(UserDTO::convert)
                 .toList();
-        int totalPages = (int) Math.ceil((double) total / safeSize);
-        return new PageResponse<>(content, safePage, safeSize, total, totalPages);
+        return new PageResponse<>(content, safePage, safeSize, result.getTotalElements(), result.getTotalPages());
     }
 
     public UserDTO update(Long id, UserDTO dto) {

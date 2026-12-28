@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
@@ -20,9 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Transactional
 class UserControllerTest {
 
-    /** O contexto (e o repositório em memória) é compartilhado entre os testes: cada teste usa CPFs próprios. */
+    /** Cada teste roda em uma transação desfeita ao final, para não deixar dados no banco. */
     private static final AtomicLong CPF_SEQ = new AtomicLong(10_000_000_000L);
 
     @Autowired
