@@ -1,9 +1,12 @@
 package com.victorgabdev.user_api.controller;
 
+import com.victorgabdev.user_api.dto.ErrorResponse;
 import com.victorgabdev.user_api.dto.PageResponse;
 import com.victorgabdev.user_api.dto.UserDTO;
 import com.victorgabdev.user_api.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -24,8 +27,10 @@ public class UserController {
 
     @Operation(summary = "Cria um usuário")
     @ApiResponse(responseCode = "201", description = "Usuário criado")
-    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)")
-    @ApiResponse(responseCode = "409", description = "CPF já cadastrado")
+    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "CPF já cadastrado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserDTO create(@RequestBody UserDTO dto) {
@@ -44,15 +49,17 @@ public class UserController {
     @Operation(summary = "Busca usuários pelo início do nome",
             description = "Diferencia maiúsculas de minúsculas. Valor vazio retorna lista vazia.")
     @ApiResponse(responseCode = "200", description = "Usuários encontrados (a lista pode ser vazia)")
-    @ApiResponse(responseCode = "400", description = "Parâmetro nome não informado")
+    @ApiResponse(responseCode = "400", description = "O parâmetro 'nome' não está presente",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/search")
-    public List<UserDTO> queryByName(@RequestParam String nome) {
+    public List<UserDTO> queryByName(@RequestParam(required = true) String nome) {
         return service.queryByName(nome);
     }
 
     @Operation(summary = "Busca usuário por id")
     @ApiResponse(responseCode = "200", description = "Usuário encontrado")
-    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id}")
     public UserDTO findById(@PathVariable Long id) {
         return service.findById(id);
@@ -60,8 +67,10 @@ public class UserController {
 
     @Operation(summary = "Busca usuário por CPF (aceita com ou sem pontuação)")
     @ApiResponse(responseCode = "200", description = "Usuário encontrado")
-    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)")
-    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/cpf/{cpf}")
     public UserDTO findByCpf(@PathVariable String cpf) {
         return service.findByCpf(cpf);
@@ -69,9 +78,12 @@ public class UserController {
 
     @Operation(summary = "Atualiza um usuário")
     @ApiResponse(responseCode = "200", description = "Usuário atualizado")
-    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)")
-    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
-    @ApiResponse(responseCode = "409", description = "CPF já cadastrado em outro usuário")
+    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "CPF já cadastrado em outro usuário",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping("/{id}")
     public UserDTO update(@PathVariable Long id, @RequestBody UserDTO dto) {
         return service.update(id, dto);
@@ -80,9 +92,12 @@ public class UserController {
     @Operation(summary = "Atualiza parcialmente um usuário",
             description = "Altera apenas os campos enviados; campos ausentes ou nulos são mantidos.")
     @ApiResponse(responseCode = "200", description = "Usuário atualizado")
-    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)")
-    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
-    @ApiResponse(responseCode = "409", description = "CPF já cadastrado em outro usuário")
+    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "CPF já cadastrado em outro usuário",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{id}")
     public UserDTO patch(@PathVariable Long id, @RequestBody UserDTO dto) {
         return service.patch(id, dto);
@@ -90,7 +105,8 @@ public class UserController {
 
     @Operation(summary = "Remove um usuário")
     @ApiResponse(responseCode = "204", description = "Usuário removido")
-    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

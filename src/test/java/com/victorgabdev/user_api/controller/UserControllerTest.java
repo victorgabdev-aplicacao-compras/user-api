@@ -91,7 +91,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("Dup 2", cpf)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
@@ -102,7 +102,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("Dup 2", cpf)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
@@ -112,7 +112,7 @@ class UserControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(json("Invalid", invalid)))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.erro").exists());
+                    .andExpect(jsonPath("$.message").exists());
         }
     }
 
@@ -122,7 +122,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Sem CPF\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     // ---------- GET /users ----------
@@ -170,7 +170,13 @@ class UserControllerTest {
     @Test
     void searchWithoutNameReturns400() throws Exception {
         mockMvc.perform(get("/users/search"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O parâmetro 'nome' não está presente"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.path").value("/users/search"))
+                .andExpect(jsonPath("$.timestamp").value(org.hamcrest.Matchers.matchesPattern(
+                        "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}[+]0000")));
     }
 
     // ---------- GET /users/{id} ----------
@@ -189,7 +195,7 @@ class UserControllerTest {
     void findByIdNotFoundReturns404() throws Exception {
         mockMvc.perform(get("/users/{id}", 999999))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     // ---------- GET /users/cpf/{cpf} ----------
@@ -218,17 +224,17 @@ class UserControllerTest {
     void findByCpfNotFoundReturns404() throws Exception {
         mockMvc.perform(get("/users/cpf/{cpf}", newCpf()))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
     void findByCpfInvalidReturns400() throws Exception {
         mockMvc.perform(get("/users/cpf/{cpf}", "123"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
         mockMvc.perform(get("/users/cpf/{cpf}", "abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     // ---------- PUT /users/{id} ----------
@@ -276,7 +282,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("Other", format(ownerCpf))))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
@@ -286,7 +292,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("Invalid Upd", "123")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erro").exists());
+                .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
