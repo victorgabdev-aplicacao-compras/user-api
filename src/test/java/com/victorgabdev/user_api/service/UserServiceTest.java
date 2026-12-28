@@ -236,6 +236,46 @@ class UserServiceTest {
         assertEquals(CPF_A, stored.getCpf());
     }
 
+    // ---------- patch ----------
+
+    @Test
+    void patchChangesOnlyInformedFields() {
+        UserDTO input = dto("A", CPF_A);
+        input.setEmail("a@email.com");
+        UserDTO created = service.create(input);
+
+        UserDTO patched = service.patch(created.getId(), dto("A2", null));
+
+        assertEquals("A2", patched.getNome());
+        assertEquals(CPF_A, patched.getCpf());
+        assertEquals("a@email.com", patched.getEmail());
+        assertEquals(created.getDataCadastro(), patched.getDataCadastro());
+    }
+
+    @Test
+    void patchNormalizesCpf() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        assertEquals(CPF_B, service.patch(created.getId(), dto(null, "222.222.222-22")).getCpf());
+    }
+
+    @Test
+    void patchWithInvalidCpfThrows() {
+        UserDTO created = service.create(dto("A", CPF_A));
+        assertThrows(InvalidCpfException.class, () -> service.patch(created.getId(), dto(null, "123")));
+    }
+
+    @Test
+    void patchWithCpfOfAnotherUserThrows() {
+        service.create(dto("A", CPF_A));
+        UserDTO b = service.create(dto("B", CPF_B));
+        assertThrows(UserAlreadyExistsException.class, () -> service.patch(b.getId(), dto(null, CPF_A)));
+    }
+
+    @Test
+    void patchMissingUserThrows() {
+        assertThrows(UserNotFoundException.class, () -> service.patch(42L, dto("X", null)));
+    }
+
     // ---------- findAll ----------
 
     @Test

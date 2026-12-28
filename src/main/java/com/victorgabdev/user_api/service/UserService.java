@@ -90,6 +90,33 @@ public class UserService {
         return UserDTO.convert(repository.save(user));
     }
 
+    /** Atualização parcial: altera apenas os campos informados (não nulos). */
+    public UserDTO patch(Long id, UserDTO dto) {
+        User user = getOrThrow(id);
+        if (dto.getCpf() != null) {
+            String cpf = normalizeAndValidateCpf(dto.getCpf());
+            repository.findByCpf(cpf).ifPresent(other -> {
+                if (!other.getId().equals(id)) {
+                    throw new UserAlreadyExistsException(cpf);
+                }
+            });
+            user.setCpf(cpf);
+        }
+        if (dto.getNome() != null) {
+            user.setNome(dto.getNome());
+        }
+        if (dto.getEndereco() != null) {
+            user.setEndereco(dto.getEndereco());
+        }
+        if (dto.getEmail() != null) {
+            user.setEmail(dto.getEmail());
+        }
+        if (dto.getTelefone() != null) {
+            user.setTelefone(dto.getTelefone());
+        }
+        return UserDTO.convert(repository.save(user));
+    }
+
     public void delete(Long id) {
         if (!repository.existsById(id)) {
             throw new UserNotFoundException(id);

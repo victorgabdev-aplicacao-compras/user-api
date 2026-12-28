@@ -144,6 +144,35 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(5));
     }
 
+    // ---------- GET /users/search ----------
+
+    @Test
+    void searchReturnsOnlyUsersStartingWithName() throws Exception {
+        createUser("Qwx Marcela", newCpf());
+        createUser("Qwx Marcos", newCpf());
+        createUser("Ana Qwx", newCpf());
+        mockMvc.perform(get("/users/search").param("nome", "Qwx"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[*].nome").value(
+                        org.hamcrest.Matchers.containsInAnyOrder("Qwx Marcela", "Qwx Marcos")));
+    }
+
+    @Test
+    void searchWithoutMatchOrWithBlankNameReturnsEmptyList() throws Exception {
+        for (String nome : new String[]{"Inexistente-qwk", ""}) {
+            mockMvc.perform(get("/users/search").param("nome", nome))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(0));
+        }
+    }
+
+    @Test
+    void searchWithoutNameReturns400() throws Exception {
+        mockMvc.perform(get("/users/search"))
+                .andExpect(status().isBadRequest());
+    }
+
     // ---------- GET /users/{id} ----------
 
     @Test
@@ -266,6 +295,44 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("Nobody", newCpf())))
                 .andExpect(status().isNotFound());
+    }
+
+    // ---------- PATCH /users/{id} ----------
+
+    private org.springframework.test.web.servlet.ResultActions patchUser(long id, String body) throws Exception {
+        return mockMvc.perform(patch("/users/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    @Test
+    void patchChangesOnlyInformedFields() throws Exception {
+        String cpf = newCpf();
+        long id = createUser("Before", cpf);
+        patchUser(id, "{\"nome\":\"After\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("After"))
+                .andExpect(jsonPath("$.cpf").value(cpf))
+                .andExpect(jsonPath("$.email").value("x@email.com"));
+    }
+
+    @Test
+    void patchWithInvalidCpfReturns400() throws Exception {
+        long id = createUser("Patch", newCpf());
+        patchUser(id, "{\"cpf\":\"123\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void patchWithOtherUsersCpfReturns409() throws Exception {
+        String ownerCpf = newCpf();
+        createUser("Owner", ownerCpf);
+        long id = createUser("Other", newCpf());
+        patchUser(id, "{\"cpf\":\"" + ownerCpf + "\"}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void patchNotFoundReturns404() throws Exception {
+        patchUser(999999, "{\"nome\":\"Nobody\"}").andExpect(status().isNotFound());
     }
 
     // ---------- DELETE /users/{id} ----------

@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Tag(name = "Usuários", description = "Operações de CRUD e consulta de usuários")
 @RestController
 @RequestMapping("/users")
@@ -39,6 +41,15 @@ public class UserController {
         return service.findAll(page, size);
     }
 
+    @Operation(summary = "Busca usuários pelo início do nome",
+            description = "Diferencia maiúsculas de minúsculas. Valor vazio retorna lista vazia.")
+    @ApiResponse(responseCode = "200", description = "Usuários encontrados (a lista pode ser vazia)")
+    @ApiResponse(responseCode = "400", description = "Parâmetro nome não informado")
+    @GetMapping("/search")
+    public List<UserDTO> queryByName(@RequestParam String nome) {
+        return service.queryByName(nome);
+    }
+
     @Operation(summary = "Busca usuário por id")
     @ApiResponse(responseCode = "200", description = "Usuário encontrado")
     @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
@@ -64,6 +75,17 @@ public class UserController {
     @PutMapping("/{id}")
     public UserDTO update(@PathVariable Long id, @RequestBody UserDTO dto) {
         return service.update(id, dto);
+    }
+
+    @Operation(summary = "Atualiza parcialmente um usuário",
+            description = "Altera apenas os campos enviados; campos ausentes ou nulos são mantidos.")
+    @ApiResponse(responseCode = "200", description = "Usuário atualizado")
+    @ApiResponse(responseCode = "400", description = "CPF inválido (deve ter 11 dígitos)")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    @ApiResponse(responseCode = "409", description = "CPF já cadastrado em outro usuário")
+    @PatchMapping("/{id}")
+    public UserDTO patch(@PathVariable Long id, @RequestBody UserDTO dto) {
+        return service.patch(id, dto);
     }
 
     @Operation(summary = "Remove um usuário")
