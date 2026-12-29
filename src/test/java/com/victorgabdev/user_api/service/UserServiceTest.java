@@ -9,9 +9,12 @@ import com.victorgabdev.user_api.model.User;
 import com.victorgabdev.user_api.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
@@ -20,10 +23,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicLong;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(OutputCaptureExtension.class)
 class UserServiceTest {
 
     private static final String CPF_A = "11111111111";
@@ -319,5 +324,26 @@ class UserServiceTest {
         UserDTO created = service.create(dto("A", CPF_A));
         service.delete(created.getId());
         assertDoesNotThrow(() -> service.create(dto("B", "111.111.111-11")));
+    }
+
+    // ---------- logs ----------
+
+    @Test
+    void logsOperationsAndRejectionsWithoutPersonalData(CapturedOutput output) {
+        UserDTO dto = new UserDTO();
+        dto.setNome("Nome Sigiloso");
+        dto.setCpf(CPF_A);
+        Long id = service.create(dto).getId();
+
+        assertThrows(UserAlreadyExistsException.class, () -> service.create(dto));
+        assertThrows(UserNotFoundException.class, () -> service.findByCpf(CPF_B));
+        assertThrows(UserNotFoundException.class, () -> service.delete(999L));
+
+        assertThat(output)
+                .contains("Usuário criado: id=" + id)
+                .contains("Cadastro recusado: CPF já pertence ao usuário id=" + id)
+                .contains("Nenhum usuário encontrado para o CPF informado")
+                .contains("Remoção recusada: usuário id=999 não encontrado")
+                .doesNotContain(CPF_A, CPF_B, "Nome Sigiloso");
     }
 }

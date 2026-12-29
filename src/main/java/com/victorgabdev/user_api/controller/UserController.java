@@ -9,12 +9,14 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @Tag(name = "Usuários", description = "Operações de CRUD e consulta de usuários")
+@Slf4j
 @RestController
 @RequestMapping("/users")
 public class UserController {
@@ -34,6 +36,7 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserDTO create(@RequestBody UserDTO dto) {
+        log.info("POST /users - criando usuário");
         return service.create(dto);
     }
 
@@ -43,6 +46,7 @@ public class UserController {
     public PageResponse<UserDTO> findAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        log.info("GET /users - listando usuários: page={}, size={}", page, size);
         return service.findAll(page, size);
     }
 
@@ -53,6 +57,7 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/search")
     public List<UserDTO> queryByName(@RequestParam(required = true) String nome) {
+        log.info("GET /users/search - buscando usuários por nome");
         return service.queryByName(nome);
     }
 
@@ -62,6 +67,7 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id}")
     public UserDTO findById(@PathVariable Long id) {
+        log.info("GET /users/{} - buscando usuário por id", id);
         return service.findById(id);
     }
 
@@ -73,6 +79,7 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/cpf/{cpf}")
     public UserDTO findByCpf(@PathVariable String cpf) {
+        log.info("GET /users/cpf/{cpf} - buscando usuário por CPF");
         return service.findByCpf(cpf);
     }
 
@@ -86,6 +93,7 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping("/{id}")
     public UserDTO update(@PathVariable Long id, @RequestBody UserDTO dto) {
+        log.info("PUT /users/{} - atualizando usuário", id);
         return service.update(id, dto);
     }
 
@@ -100,6 +108,7 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{id}")
     public UserDTO patch(@PathVariable Long id, @RequestBody UserDTO dto) {
+        log.info("PATCH /users/{} - atualizando parcialmente o usuário", id);
         return service.patch(id, dto);
     }
 
@@ -110,6 +119,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        log.info("DELETE /users/{} - removendo usuário", id);
         service.delete(id);
     }
 
@@ -117,6 +127,7 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "true se existir, false caso contrário")
     @GetMapping("/{id}/exists")
     public boolean exists(@PathVariable Long id) {
+        log.info("GET /users/{}/exists - verificando existência", id);
         return service.exists(id);
     }
 }

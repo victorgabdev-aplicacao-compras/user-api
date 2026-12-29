@@ -1,8 +1,11 @@
 package com.victorgabdev.user_api.controller;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -14,6 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -22,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
+@ExtendWith(OutputCaptureExtension.class)
 class UserControllerTest {
 
     /** Cada teste roda em uma transação desfeita ao final, para não deixar dados no banco. */
@@ -56,6 +61,31 @@ class UserControllerTest {
             throw new AssertionError("id não encontrado na resposta");
         }
         return Long.parseLong(m.group(1));
+    }
+
+    // ---------- Logs e codificação ----------
+
+    @Test
+    void logsSuccessAndErrorWithoutExposingCpf(CapturedOutput output) throws Exception {
+        String cpf = newCpf();
+        long id = createUser("João Log", cpf);
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("Dup", cpf)))
+                .andExpect(status().isConflict());
+
+        assertThat(output)
+                .contains("Usuário criado: id=" + id)
+                .contains("POST /users - 409 Conflict")
+                .doesNotContain(cpf);
+    }
+
+    @Test
+    void responsesAreUtf8() throws Exception {
+        mockMvc.perform(get("/users/{id}", 0))
+                .andExpect(status().isNotFound())
+                .andExpect(content().encoding("UTF-8"))
+                .andExpect(jsonPath("$.message").value("Usuário não encontrado: 0"));
     }
 
     // ---------- POST /users ----------
