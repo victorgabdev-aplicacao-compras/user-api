@@ -47,6 +47,16 @@ Com a aplicação no ar:
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - Especificação OpenAPI: http://localhost:8080/v3/api-docs
 
+## Testando com o Postman
+
+O arquivo [`user-api.postman_collection.json`](user-api.postman_collection.json), na raiz do projeto, contém requisições para todos os endpoints, com cenários de sucesso e de erro.
+
+1. Inicie a aplicação.
+2. No Postman, clique em **Import** e selecione o arquivo.
+3. Execute a collection inteira com **Run collection**, ou envie as requisições uma a uma, começando pela pasta de criação.
+
+A variável `baseUrl` aponta para `http://localhost:8080`. A collection cria dois usuários para os testes e os remove no final.
+
 ## Endpoints
 
 | Método   | Caminho                | Descrição                        | Sucesso | Erros         |
