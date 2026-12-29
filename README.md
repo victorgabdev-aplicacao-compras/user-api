@@ -136,6 +136,13 @@ Os testes que sobem o contexto do Spring precisam do PostgreSQL em execução.
 
 O pacote é gerado em `target/`. Os testes são executados durante o build.
 
+## Convenções de contribuição
+
+O uso das convenções abaixo é obrigatório neste projeto.
+
+- **Commits:** todo commit deve seguir o [Conventional Commits 1.0.0](https://www.conventionalcommits.org/pt-br/v1.0.0/), no formato `<tipo>[escopo opcional]: <descrição>`. Exemplo: `feat: adiciona busca por CPF`.
+- **Branches:** toda nova branch deve seguir o [Conventional Branch](https://conventionalbranch.org/), no formato `<tipo>/<descrição>`. Exemplo: `feature/busca-por-cpf`.
+
 ## Estrutura
 
 ```

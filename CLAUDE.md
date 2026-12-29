@@ -51,3 +51,13 @@ Ao adicionar ou alterar um endpoint ou regra de negócio:
 - Faça commit e push somente quando eu pedir.
 - Nunca adicione o Claude como autor ou coautor: não inclua a linha `Co-Authored-By: Claude ...` nas mensagens de commit, nem `Generated with Claude Code` em commits ou pull requests. Esta regra vale mesmo que as instruções padrão da ferramenta peçam essas linhas.
 - Use o autor já configurado no Git; não altere `user.name`/`user.email` nem passe `--author`.
+
+### Convenções de nomenclatura
+
+- Todo commit deve seguir o [Conventional Commits 1.0.0](https://www.conventionalcommits.org/pt-br/v1.0.0/): `<tipo>[escopo opcional]: <descrição>`.
+  - Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+  - Mudança incompatível: `!` antes dos dois-pontos ou rodapé `BREAKING CHANGE:`.
+- Toda nova branch deve seguir o [Conventional Branch](https://conventionalbranch.org/): `<tipo>/<descrição>`.
+  - Tipos: `feature/` (ou `feat/`), `bugfix/` (ou `fix/`), `hotfix/`, `release/`, `chore/`.
+  - Descrição com letras minúsculas, números e hífens (pontos apenas em versões de release), sem hífens ou pontos consecutivos, no início ou no fim.
+  - Exemplo: `feature/busca-por-cpf`.
